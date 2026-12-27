@@ -3,6 +3,7 @@ import { api } from './api';
 import type { Note } from '@/types/note';
 import type { User } from '@/types/user';
 import type { FetchNotesParams, FetchNotesResponse } from './clientApi';
+import { AxiosResponse } from 'axios';
 
 async function getCookieHeader(): Promise<{ Cookie: string }> {
   const cookieStore = await cookies();
@@ -37,8 +38,7 @@ export async function getMe(): Promise<User> {
   return data;
 }
 
-export async function checkSession(): Promise<User | null> {
+export async function checkSession(): Promise<AxiosResponse<User | null>> {
   const headers = await getCookieHeader();
-  const { data } = await api.get<User | null>('/auth/session', { headers });
-  return data ?? null;
+  return api.get<User | null>('/auth/session', { headers });
 }
