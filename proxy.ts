@@ -5,6 +5,17 @@ import { checkSession } from './lib/api/serverApi';
 const privateRoutes = ['/profile', '/notes'];
 const publicRoutes = ['/sign-in', '/sign-up'];
 
+function appendSetCookies(
+  target: NextResponse,
+  setCookie: string | string[] | undefined
+) {
+  if (!setCookie) return;
+  const cookieArray = Array.isArray(setCookie) ? setCookie : [setCookie];
+  cookieArray.forEach((cookie) => {
+    target.headers.append('set-cookie', cookie);
+  });
+}
+
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const cookieStore = await cookies();
@@ -21,19 +32,10 @@ export async function proxy(req: NextRequest) {
           const response = await checkSession();
           const setCookie = response.headers['set-cookie'];
 
-          if (setCookie) {
-            const cookieArray = Array.isArray(setCookie) ? setCookie : [setCookie];
-            const nextResponse = NextResponse.next();
-
-            cookieArray.forEach((c) => {
-              nextResponse.headers.append('set-cookie', c);
-            });
-
-            return nextResponse;
-          }
-
           if (response.status === 200 && response.data) {
-            return NextResponse.next();
+            const redirectRes = NextResponse.redirect(req.url);
+            appendSetCookies(redirectRes, setCookie);
+            return redirectRes;
           }
         } catch {
           return NextResponse.redirect(new URL('/sign-in', req.url));
@@ -48,7 +50,7 @@ export async function proxy(req: NextRequest) {
 
   if (isPublic) {
     if (accessToken) {
-      return NextResponse.redirect(new URL('/profile', req.url));
+      return NextResponse.redirect(new URL('/', req.url));
     }
 
     if (refreshToken) {
@@ -57,11 +59,8 @@ export async function proxy(req: NextRequest) {
         const setCookie = response.headers['set-cookie'];
 
         if (response.status === 200 && response.data) {
-          const redirectRes = NextResponse.redirect(new URL('/profile', req.url));
-          if (setCookie) {
-            const cookieArray = Array.isArray(setCookie) ? setCookie : [setCookie];
-            cookieArray.forEach((c) => redirectRes.headers.append('set-cookie', c));
-          }
+          const redirectRes = NextResponse.redirect(new URL('/', req.url));
+          appendSetCookies(redirectRes, setCookie);
           return redirectRes;
         }
       } catch {
