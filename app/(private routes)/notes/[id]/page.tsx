@@ -3,7 +3,7 @@ import {
   HydrationBoundary,
   dehydrate,
 } from '@tanstack/react-query';
-import { fetchNoteById } from '../../../lib/api';
+import { fetchNoteById } from '@/lib/api/serverApi';
 import NoteDetailsClient from './NoteDetails.client';
 import type { Metadata } from 'next';
 
@@ -24,7 +24,7 @@ export async function generateMetadata({
     openGraph: {
       title: `Info about note ${note.title}`,
       description: shortDescription,
-      url: `https://08-zustand-liard-seven.vercel.app/notes/${id}`,
+      url: `/notes/${id}`,
       images: [
         {
           url: 'https://ac.goit.global/fullstack/react/notehub-og-meta.jpg',
